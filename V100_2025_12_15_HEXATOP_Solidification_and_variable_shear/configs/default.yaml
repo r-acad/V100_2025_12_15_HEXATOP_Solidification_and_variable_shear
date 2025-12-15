@@ -1,0 +1,153 @@
+# // # FILE: .\configs\default.yaml
+
+# ==============================================================================
+# HEXA FEM TOPOLOGY OPTIMIZATION CONFIGURATION
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# 1. HARDWARE PROFILE
+# ------------------------------------------------------------------------------
+gpu_profile: "RTX"
+
+# ------------------------------------------------------------------------------
+# 2. RESTART CONFIGURATION
+# ------------------------------------------------------------------------------
+restart_configuration:
+  enable_restart: false
+  file_path: ""
+
+# ------------------------------------------------------------------------------
+# 3. GEOMETRY DEFINITION
+# ------------------------------------------------------------------------------
+geometry:
+  length_x: 60
+  length_y: 20
+  length_z: 20
+  target_elem_count: 300_000
+  
+  sphere1:
+    type: sphere
+    center: [12.51, 28.49, 50]
+    diameter: 8
+    stiffness_ratio: 0  # Remove material (Hole)
+  sphere2:
+    type: sphere
+    center: [60.38, -0.07, 50]
+    diameter: 4
+    stiffness_ratio: 10 # Stiff inclusion
+  sphere3:
+    type: sphere
+    center: [34.29, 5, 50]
+    diameter: 4
+    stiffness_ratio: -10 # Non-optimizable stiff inclusion
+      
+  box1:
+    type: box
+    center: [28, 15, 50]
+    size: [1, 2, 3] # Dimensions [x, y, z]
+    stiffness_ratio: 5
+      
+  box2:
+    type: box
+    center: [45.06, 8.95, 50]
+    size: [1, 4, 2]
+    stiffness_ratio: 0
+
+# ------------------------------------------------------------------------------
+# 4. BOUNDARY CONDITIONS (Dirichlet)
+# ------------------------------------------------------------------------------
+boundary_conditions:
+  - location: [0, ':', ':']
+    DoFs: [1, 2, 3]
+
+# ------------------------------------------------------------------------------
+# 5. EXTERNAL FORCES (Neumann)
+# ------------------------------------------------------------------------------
+external_forces:
+  - name: Y10
+    location: [100%, 0, 0]
+    F: [0, 10, 0]
+  - name: Z-10
+    location: [100%, 0, 50%]
+    F: [0, 0, -10]
+  - name: Y20
+    location: [100%, 0, 100%]
+    F: [0, 20, 0]
+  - name: Mid_Y20
+    location: [50%, 0, 50%]
+    F: [0, 15, 0]
+
+# ------------------------------------------------------------------------------
+# 6. MATERIAL PROPERTIES
+# ------------------------------------------------------------------------------
+material:
+  E: 1                # Young's Modulus
+  nu: 0.3             # Poisson's Ratio
+  material_density: 0.001 
+  gravity_acceleration: 0.0 
+  delta_temperature: 0.0 
+
+# ------------------------------------------------------------------------------
+# 7. OPTIMIZATION SETTINGS
+# ------------------------------------------------------------------------------
+number_of_iterations: 30
+hard_stop_after_iteration: 100
+l1_stress_allowable: 1
+
+optimization_parameters:
+# "normal" = Allow gray elements (0.0 to 1.0). Smoother shape, but harder for solver.
+# "solidification" = Force surviving elements to 1.0. Binary result, extremely fast solver.
+  density_update_method: "solidification"
+  min_density: 0.0001
+  max_density_initial_add: 10
+  density_clamp_max: 1
+  final_density_threshold: 0.98
+  stress_regularization_ratio: 1.0
+  max_culling_ratio: 1.0
+  filter_R_init_perc: .1
+  filter_R_interm_perc: 0.1
+  filter_R_final_perc: 0.1 
+  filter_R_interm_iter_perc: 10
+
+# ------------------------------------------------------------------------------
+# 8. OUTPUT SETTINGS
+# ------------------------------------------------------------------------------
+output_settings:
+  export_frequency: 1
+  save_bin_frequency: 1 
+  save_STL_frequency: 5 
+  save_VTK_frequency: 5 
+  save_voight_tensor: "no"
+  log_filename: simulation_log.txt
+  iso_surface_threshold: 0.01
+  stl_subdivision_level: 2
+  stl_smoothing_passes: 2 
+  stl_mesh_smoothing_iters: 3
+
+# ------------------------------------------------------------------------------
+# 9. SOLVER PARAMETERS
+# ------------------------------------------------------------------------------
+solver_parameters:
+  solver_type: gpu          # "gpu" (Matrix Free) or "direct" (CPU)
+  
+  # Preconditioner Selection
+  # "jacobi" = Matrix-free Diagonal Scaling (Fastest, optimized for GPU)
+  preconditioner: "jacobi"
+  
+  tolerance: 1.e-8          # Convergence tolerance 
+  max_iterations: 30000     # Max Krylov subspace iterations.
+  diagonal_shift_factor: 1.e-9 
+  gpu_method: krylov        
+  krylov_solver: cg         
+  filter_tolerance: 1.0e-6  
+
+# ------------------------------------------------------------------------------
+# 10. GROWTH & HARDWARE SETTINGS
+# ------------------------------------------------------------------------------
+growth_settings:
+  target_active_elements: 300_000
+  max_growth_rate: 1.2
+  nominal_refinement_threshold: 0.9
+  max_background_elements: 500_000_000
+  gpu_solver_safety_factor: 0.95
+  gpu_filter_safety_factor: 0.85
